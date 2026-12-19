@@ -1,0 +1,120 @@
+python --version
+Python 3.12.16
+pytest --version
+pytest 9.2.0
+ruff --version
+ruff 0.17.8
+mypy --version
+mypy 2.5.0 (compiled: yes)
+python check_diff.py
+minimal.diff matches both sources
+SQLite 3.55.0
+export LEDGER_IMPL=ledger_naive_ai
+pytest test_ai_unit.py
+............
+12 passed in 0.03s
+pytest test_harness.py
+
+buyers | balance=-400 receipts=2
+buyers | B=Receipt(key='b', cents=700, remaining=300)
+F
+retry | balance=0 receipts=2 equal=False
+F
+changed payload | B=Receipt(key='cart', cents=501, remaining=499)
+FF
+after_read | balance=1000 receipts=0 retry=500
+.
+after_debit | balance=500 receipts=0 retry=0
+F
+after_receipt | balance=500 receipts=1 retry=500
+F
+after_commit | balance=500 receipts=1 retry=500
+.F
+=================================== FAILURES ===================================
+_______________________________ test_two_buyers ________________________________
+test_harness.py:114: in test_two_buyers
+    assert history == serial(*orders)
+E   AssertionError: assert (Receipt(key=...ining=-400)))) == (Receipt(key=...ining=300),)))
+E     
+E     At index 0 diff: Receipt(key='a', cents=700, remaining=-400) != Receipt(key='a', cents=700, remaining=300)
+E     Use -v to get more diff
+_____________________________ test_parallel_retry ______________________________
+test_harness.py:122: in test_parallel_retry
+    assert history == serial(*orders)
+E   AssertionError: assert (Receipt(key=...emaining=0)))) == (Receipt(key=...ining=500),)))
+E     
+E     At index 0 diff: Receipt(key='cart', cents=500, remaining=0) != Receipt(key='cart', cents=500, remaining=500)
+E     Use -v to get more diff
+____________________________ test_parallel_conflict ____________________________
+test_harness.py:129: in test_parallel_conflict
+    assert history == serial(*orders)
+E   AssertionError: assert (Receipt(key=...maining=-1)))) == (Receipt(key=...ining=500),)))
+E     
+E     At index 0 diff: Receipt(key='cart', cents=500, remaining=-1) != Receipt(key='cart', cents=500, remaining=500)
+E     Use -v to get more diff
+_______________________________ test_unique_key ________________________________
+test_harness.py:137: in test_unique_key
+    with pytest.raises(sqlite3.IntegrityError) as failure:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE IntegrityError
+___________________________ test_crash[after_debit] ____________________________
+test_harness.py:165: in test_crash
+    assert before == ((500, (receipt,)) if stage == "after_commit" else (1_000, ()))
+E   assert (500, ()) == (1000, ())
+E     
+E     At index 0 diff: 500 != 1000
+E     Use -v to get more diff
+__________________________ test_crash[after_receipt] ___________________________
+test_harness.py:165: in test_crash
+    assert before == ((500, (receipt,)) if stage == "after_commit" else (1_000, ()))
+E   assert (500, (Receip...aining=500),)) == (1000, ())
+E     
+E     At index 0 diff: 500 != 1000
+E     Use -v to get more diff
+_________________________________ test_stress __________________________________
+test_harness.py:183: in test_stress
+    assert forced in legal, (i, first, second, forced)
+E   AssertionError: (0, (122, 'a'), (122, 'a'), (Receipt(key='a', cents=122, remaining=756), Receipt(key='a', cents=122, remaining=878), (756, (Receipt(key='a', cents=122, remaining=878), Receipt(key='a', cents=122, remaining=756)))))
+E   assert (Receipt(key='a', cents=122, remaining=756), Receipt(key='a', cents=122, remaining=878), (756, (Receipt(key='a', cents=122, remaining=878), Receipt(key='a', cents=122, remaining=756)))) in ((Receipt(key='a', cents=122, remaining=878), Receipt(key='a', cents=122, remaining=878), (878, (Receipt(key='a', cent...122, remaining=878), Receipt(key='a', cents=122, remaining=878), (878, (Receipt(key='a', cents=122, remaining=878),))))
+=========================== short test summary info ============================
+FAILED test_harness.py::test_two_buyers - AssertionError: assert (Receipt(key...
+FAILED test_harness.py::test_parallel_retry - AssertionError: assert (Receipt...
+FAILED test_harness.py::test_parallel_conflict - AssertionError: assert (Rece...
+FAILED test_harness.py::test_unique_key - Failed: DID NOT RAISE IntegrityError
+FAILED test_harness.py::test_crash[after_debit] - assert (500, ()) == (1000, ())
+FAILED test_harness.py::test_crash[after_receipt] - assert (500, (Receip...ai...
+FAILED test_harness.py::test_stress - AssertionError: (0, (122, 'a'), (122, '...
+7 failed, 2 passed in 0.25s
+Negative control confirmed
+export LEDGER_IMPL=ledger_fixed
+ruff check .
+All checks passed!
+mypy --strict .
+Success: no issues found in 8 source files
+pytest test_ai_unit.py
+............
+12 passed in 0.03s
+pytest test_harness.py
+
+buyers | balance=300 receipts=1
+buyers | B=InsufficientFunds
+.
+retry | balance=500 receipts=1 equal=True
+.
+changed payload | B=IdempotencyConflict
+.
+SQLite rejected a duplicate key
+.
+after_read | balance=1000 receipts=0 retry=500
+.
+after_debit | balance=1000 receipts=0 retry=500
+.
+after_receipt | balance=1000 receipts=0 retry=500
+.
+after_commit | balance=500 receipts=1 retry=500
+.
+256 two-worker histories passed | seed=2026
+128 forced interleavings | 128 simultaneous starts
+.
+9 passed in 0.57s
+Verification complete

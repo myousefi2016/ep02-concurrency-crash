@@ -1,0 +1,26 @@
+--- ledger_naive_ai.py
++++ ledger_fixed.py
+@@ -26,7 +26,7 @@
+         db.execute("INSERT INTO wallet VALUES (?)", (OPENING,))
+         db.execute("""
+             CREATE TABLE receipts (
+-                key TEXT NOT NULL,
++                key TEXT NOT NULL UNIQUE,
+                 cents INTEGER NOT NULL,
+                 remaining INTEGER NOT NULL
+             )
+@@ -45,6 +45,7 @@
+     if type(cents) is not int or cents <= 0 or type(key) is not str or not key:
+         raise ValueError("expected positive integer cents and a nonempty string key")
+     with closing(connect(path, timeout)) as db:
++        db.execute("BEGIN IMMEDIATE")
+         prior = db.execute(
+             "SELECT cents, remaining FROM receipts WHERE key = ?", (key,)
+         ).fetchone()
+@@ -63,5 +64,6 @@
+         remaining = db.execute("SELECT available FROM wallet").fetchone()[0]
+         db.execute("INSERT INTO receipts VALUES (?, ?, ?)", (key, cents, remaining))
+         checkpoint("after_receipt")
++        db.execute("COMMIT")
+     checkpoint("after_commit")
+     return Receipt(key, cents, remaining)
